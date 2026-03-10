@@ -103,6 +103,9 @@
                     <v-btn to="/projects" variant="flat" color="primary" prepend-icon="mdi-folder-multiple">
                       Projects
                     </v-btn>
+                    <v-btn to="/friends" variant="flat" color="primary" prepend-icon="mdi-account-multiple">
+                      Friends
+                    </v-btn>
                   </div>
                 </div>
               </v-col>

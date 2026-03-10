@@ -9,12 +9,14 @@ import '@mdi/font/css/materialdesignicons.css'
 import App from './App.vue'
 import Home from './pages/Home.vue'
 import Projects from './pages/Projects.vue'
+import Friends from './pages/Friends.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: Home },
     { path: '/projects', component: Projects },
+    { path: '/friends', component: Friends },
   ],
 })
 
