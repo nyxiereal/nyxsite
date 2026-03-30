@@ -154,9 +154,9 @@ interface FriendState {
 
 const friendsConfig: FriendConfig[] = [
   {
-    username: 'LampDelivery',
+    username: 'l6t9',
     displayName: 'Lamp',
-    avatarOverride: 'https://github.com/LampDelivery.png',
+    avatarOverride: 'https://github.com/l6t9.png',
     note: 'Cool person I know who builds awesome stuff'
   }
 ]
