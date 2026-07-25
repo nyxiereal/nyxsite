@@ -1,238 +1,452 @@
-<template>
-    <v-container class="bg-surface">
-        <div class="py-8">
-            <v-btn to="/" variant="text" prepend-icon="mdi-arrow-left" class="mb-4">
-                Back to Home
-            </v-btn>
-
-            <h1 class="text-h1 text-md-h1 font-weight-bold mb-3 title-wrap"><span class="climate-font">Projects</span></h1>
-            <p class="text-h6 text-medium-emphasis mb-6">List of projects I've built and maintain</p>
-
-            <v-row dense>
-                <v-col v-for="project in projects" :key="project.title" cols="12">
-                    <v-card color="surface-container-high">
-                        <v-card-text class="pa-6">
-                            <v-row align="center">
-                                <v-col cols="12" md="">
-                                    <div class="d-flex align-center mb-2">
-                                        <h2 class="text-h4 font-weight-bold title-wrap">{{ project.title }}</h2>
-                                    </div>
-                                    <p class="text-body-1 text-medium-emphasis mb-2">{{ project.description }}</p>
-
-                                    <div class="d-flex flex-wrap ga-2 mb-2">
-                                        <v-chip class="lang-chip" v-for="lang in project.languages" :key="lang.name" :color="lang.color"
-                                            variant="elevated" size="small">
-                                            <v-icon v-if="!lang.image" start :icon="lang.icon" />
-                                            <svg v-else-if="lang.name === 'Dart'" xmlns="http://www.w3.org/2000/svg"
-                                                height="15.4333px" viewBox="0 -960 960 960" width="15.4333px"
-                                                class="lang-icon-svg">
-                                                <path
-                                                    d="M236-345 100-480l440-440h271L236-345ZM540-40 303-277l237-237h271L574-277 811-40H540Z" />
-                                            </svg>
-                                            <img v-else :src="lang.image" :alt="lang.name" class="lang-icon" />
-                                            {{ lang.name }}
-                                        </v-chip>
-                                    </div>
-
-                                    <div v-if="project.badges.length > 0" class="d-flex flex-wrap ga-2">
-                                        <img v-for="(badge, index) in project.badges" :key="index" :src="badge"
-                                            :alt="'Badge ' + index" />
-                                    </div>
-                                </v-col>
-
-                                <v-col cols="12" md="auto">
-                                    <div class="d-flex flex-column ga-2">
-                                        <v-btn v-for="link in project.links" :key="link.text" :href="link.url"
-                                            target="_blank" variant="flat" color="secondary-container"
-                                            :prepend-icon="link.icon" block>
-                                            {{ link.text }}
-                                        </v-btn>
-                                    </div>
-                                </v-col>
-                            </v-row>
-                        </v-card-text>
-                    </v-card>
-                </v-col>
-            </v-row>
-        </div>
-    </v-container>
-</template>
-
 <script setup lang="ts">
-// Material 3 Projects page component
+import AppIcon from '../components/AppIcon.vue'
+import ExpressiveRail from '../components/ExpressiveRail.vue'
+import { projectMetricLabel, useProjectStats } from '../composables/useProjectStats'
 
-interface ProjectData {
-    repo: string
-    languages: string
-    description: string
-    counters?: string
-    website?: string
+interface ProjectLink {
+  label: string
+  url: string
 }
 
-interface ProcessedProject {
-    title: string
-    description: string
-    languages: Array<{ name: string; color: string; icon: string; image?: string }>
-    badges: string[]
-    links: Array<{ text: string; url: string; icon: string }>
+interface Project {
+  title: string
+  description: string
+  language: string
+  color: string
+  ink?: string
+  abandoned?: boolean
+  repo?: string
+  downloads?: boolean
+  links: ProjectLink[]
 }
 
-const projectsData: ProjectData[] = [
-    {
-        repo: 'MetrolistGroup/Metrolist',
-        languages: 'kotlin',
-        description: 'A YouTube Music client for Android, following Material 3 guidelines',
-        counters: 'stars,downloads',
-        website: 'https://metrolist.meowery.eu'
-    },
-    {
-        repo: 'MetrolistGroup/metroserver',
-        languages: 'go',
-        description: 'A high performance Go WebSocket server for Metrolist\'s Listen Together feature',
-        counters: 'stars'
-    },
-    {
-        repo: 'nyxiereal/XToolBox',
-        languages: 'dart',
-        description: 'A Windows 10/11 optimization utility',
-        counters: 'stars,downloads'
-    },
-    {
-        repo: 'nyxiereal/ReVancedPacker',
-        languages: 'python',
-        description: 'A Windows utility for repacking applications using ReVanced [🪦]',
-        counters: 'stars,downloads'
-    },
-    {
-        repo: 'nyxiereal/docs',
-        languages: 'typescript',
-        description: 'Documentation for all my projects, alongside some other resources and notes',
-        website: 'https://docs.meowery.eu'
-    },
-    {
-        repo: 'nyxiereal/userfiles',
-        languages: 'javascript,python',
-        description: 'A collection of userscripts and userstyles I\'ve made',
-        counters: 'stars',
-        website: 'https://greasyfork.org/en/users/1444359-nyxiereal'
-    },
-    {
-        repo: 'nyxiereal/AliucordPlugins',
-        languages: 'kotlin',
-        description: 'A collection of plugins I\'ve made for Aliucord',
-        counters: 'stars'
-    },
-    {
-        repo: 'nyxiereal/nFitness',
-        languages: 'dart',
-        description: 'An alternative application for the eFitness platform',
-        counters: 'stars,downloads'
-    },
-    {
-        repo: 'nyxiereal/pekky',
-        languages: 'dart',
-        description: 'An alternative application for the PEKA system',
-        counters: 'stars,downloads'
-    },
-    {
-        repo: 'Basalt',
-        languages: 'dart',
-        description: 'An alternative application for the eduVulcan system',
-        website: 'https://docs.meowery.eu/projects/Basalt/Index.html'
-    }
+const github = (repo: string): ProjectLink => ({
+  label: 'Source',
+  url: `https://github.com/${repo}`,
+})
+
+const website = (url: string): ProjectLink => ({ label: 'Visit', url })
+
+const projects: Project[] = [
+  {
+    title: 'Metrolist',
+    description: 'A YouTube Music client for Android, following Material 3 guidelines.',
+    language: 'Kotlin',
+    color: '#7f52ff',
+    repo: 'MetrolistGroup/Metrolist',
+    downloads: true,
+    links: [website('https://metrolist.cc'), github('MetrolistGroup/Metrolist')],
+  },
+  {
+    title: 'metroserver',
+    description: "A high-performance WebSocket server for Metrolist's Listen Together feature.",
+    language: 'Go',
+    color: '#00add8',
+    ink: '#07131d',
+    repo: 'MetrolistGroup/metroserver',
+    links: [github('MetrolistGroup/metroserver')],
+  },
+  {
+    title: 'XToolBox',
+    description: 'A retired Windows 10 and 11 optimization utility.',
+    language: 'Dart',
+    color: '#54c5f8',
+    ink: '#07131d',
+    abandoned: true,
+    repo: 'nyxiereal/XToolbox',
+    downloads: true,
+    links: [github('nyxiereal/XToolbox')],
+  },
+  {
+    title: 'ReVancedPacker',
+    description: 'A retired Windows utility for repacking applications using ReVanced.',
+    language: 'Python',
+    color: '#3776ab',
+    abandoned: true,
+    repo: 'nyxiereal/ReVancedPacker',
+    downloads: true,
+    links: [github('nyxiereal/ReVancedPacker')],
+  },
+  {
+    title: 'Docs',
+    description: 'Documentation for my projects, alongside other resources and notes.',
+    language: 'TypeScript',
+    color: '#3178c6',
+    repo: 'nyxiereal/docs',
+    links: [website('https://docs.meowery.eu'), github('nyxiereal/docs')],
+  },
+  {
+    title: 'userfiles',
+    description: 'A collection of userscripts and userstyles I have made.',
+    language: 'JavaScript',
+    color: '#f7df1e',
+    ink: '#11100f',
+    repo: 'nyxiereal/userfiles',
+    links: [website('https://greasyfork.org/en/users/1444359-nyxiereal'), github('nyxiereal/userfiles')],
+  },
+  {
+    title: 'AliucordPlugins',
+    description: 'A collection of plugins I have made for Aliucord.',
+    language: 'Kotlin',
+    color: '#7f52ff',
+    repo: 'nyxiereal/AliucordPlugins',
+    links: [github('nyxiereal/AliucordPlugins')],
+  },
+  {
+    title: 'pekky',
+    description: 'A retired alternative application for the PEKA system.',
+    language: 'Dart',
+    color: '#54c5f8',
+    ink: '#07131d',
+    abandoned: true,
+    repo: 'nyxiereal/pekky',
+    downloads: true,
+    links: [github('nyxiereal/pekky')],
+  },
+  {
+    title: 'Basalt',
+    description: 'An alternative application for the eduVulcan system.',
+    language: 'Kotlin',
+    color: '#7f52ff',
+    links: [website('https://docs.meowery.eu/projects/Basalt/Index.html')],
+  },
 ]
 
-const languageConfig: Record<string, { color: string; icon: string; image?: string }> = {
-    kotlin: { color: 'primary', icon: 'mdi-language-kotlin' },
-    go: { color: 'secondary', icon: 'mdi-language-go' },
-    dart: { color: 'tertiary', icon: 'mdi-code-braces', image: '/flutter.svg' },
-    python: { color: 'primary', icon: 'mdi-language-python' },
-    typescript: { color: 'secondary', icon: 'mdi-language-typescript' },
-    javascript: { color: 'tertiary', icon: 'mdi-language-javascript' }
-}
-
-function processProjects(data: ProjectData[]): ProcessedProject[] {
-    return data.map(project => {
-        const hasSlash = project.repo.includes('/')
-        const repoName = hasSlash ? project.repo.split('/')[1] : project.repo
-        const title = repoName.charAt(0) + repoName.slice(1)
-
-        // Process languages
-        const languages = project.languages.split(',').map(lang => {
-            const trimmedLang = lang.trim().toLowerCase()
-            const config = languageConfig[trimmedLang] || { color: 'primary', icon: 'mdi-code-tags' }
-            return {
-                name: trimmedLang.charAt(0).toUpperCase() + trimmedLang.slice(1),
-                color: config.color,
-                icon: config.icon,
-                image: config.image
-            }
-        })
-
-        // Generate badges
-        const badges: string[] = []
-        if (project.counters) {
-            const counters = project.counters.split(',').map(c => c.trim())
-            if (hasSlash && counters.includes('stars')) {
-                badges.push(`https://img.shields.io/github/stars/${project.repo}?style=flat-square&logo=github`)
-            }
-            if (hasSlash && counters.includes('downloads')) {
-                badges.push(`https://img.shields.io/github/downloads/${project.repo}/total?style=flat-square&logo=github`)
-            }
-        }
-
-        // Generate links
-        const links: Array<{ text: string; url: string; icon: string }> = []
-        if (project.website) {
-            links.push({
-                text: 'Visit Website',
-                url: project.website,
-                icon: 'mdi-web'
-            })
-        }
-        if (hasSlash) {
-            links.push({
-                text: 'View on GitHub',
-                url: `https://github.com/${project.repo}`,
-                icon: 'mdi-github'
-            })
-        }
-
-        return {
-            title,
-            description: project.description,
-            languages,
-            badges,
-            links
-        }
-    })
-}
-
-const projects = processProjects(projectsData)
+const stats = useProjectStats(projects)
 </script>
 
+<template>
+  <article class="work-page">
+    <header class="work-heading">
+      <p>01/WORK</p>
+      <h1><span>PROJECTS.</span></h1>
+      <p class="work-intro"><ExpressiveRail />Things I've shipped, maintained, and sometimes buried.</p>
+    </header>
+
+    <ol class="project-list" role="list">
+      <li
+        v-for="(project, index) in projects"
+        :key="project.title"
+        class="project-row"
+        :class="{ abandoned: project.abandoned }"
+        :style="{ '--project-color': project.color, '--project-ink': project.ink || '#fff' }"
+      >
+        <span v-if="project.abandoned" class="grave" aria-label="Abandoned project"><b>RIP</b></span>
+        <span v-if="project.abandoned" class="grave-grass" aria-hidden="true">
+          <i v-for="strand in 7" :key="strand"></i>
+        </span>
+        <div class="project-number">
+          <span>{{ String(index + 1).padStart(2, '0') }}</span>
+          <b>{{ project.language }}</b>
+        </div>
+        <div class="project-copy">
+          <h2>{{ project.title }}</h2>
+          <p>{{ project.description }}</p>
+        </div>
+        <div class="project-footer">
+          <div v-if="project.repo" class="project-stats">
+            <span
+              class="project-stat"
+            >
+              <span class="sr-only">{{ projectMetricLabel(stats[project.repo]?.stars, 'Stars') }}</span>
+              <AppIcon name="star" />
+              <strong aria-hidden="true">{{ stats[project.repo]?.stars.value }}</strong>
+              <small aria-hidden="true">Stars</small>
+            </span>
+            <span
+              v-if="project.downloads"
+              class="project-stat"
+            >
+              <span class="sr-only">{{ projectMetricLabel(stats[project.repo]?.downloads, 'Downloads') }}</span>
+              <AppIcon name="download" />
+              <strong aria-hidden="true">{{ stats[project.repo]?.downloads?.value }}</strong>
+              <small aria-hidden="true">Downloads</small>
+            </span>
+          </div>
+
+          <div class="project-links">
+            <a
+              v-for="link in project.links"
+              :key="link.url"
+              :href="link.url"
+              :aria-label="`${link.label} ${project.title} (opens in a new tab)`"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {{ link.label }} <span class="link-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </article>
+</template>
+
 <style scoped>
-/* Material 3 compliant styles */
-.lang-icon {
-    width: 24px;
-    height: 24px;
-
-    .lang-icon-svg {
-        width: 24px;
-        height: 24px;
-        margin-right: 8px;
-        fill: currentColor;
-    }
-
-    margin-right: 8px;
-    object-fit: contain;
+.work-page {
+  width: min(1320px, calc(100% - 2rem));
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: clip;
+  padding: clamp(4rem, 9vw, 8rem) clamp(0rem, 2vw, 2rem) clamp(5rem, 9vw, 8rem);
 }
 
-/* Prevent title overflow on mobile devices */
-.title-wrap {
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    hyphens: auto;
-    max-width: 100%;
+.work-heading {
+  position: relative;
+  margin-bottom: clamp(5rem, 10vw, 9rem);
+}
+
+.work-heading > p:first-child {
+  margin: 0 0 1.2rem;
+  color: var(--orange);
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.work-heading h1 {
+  margin: 0;
+  font-size: clamp(4rem, 10vw, 9rem);
+  font-weight: 900;
+  line-height: 0.7;
+}
+
+.work-heading h1 > span {
+  display: block;
+  width: max-content;
+  font-kerning: normal;
+}
+
+.work-intro {
+  position: absolute;
+  right: 2%;
+  bottom: 0;
+  width: min(25rem, 32%);
+  margin: 0;
+  padding-left: 1.7rem;
+  color: var(--muted);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
+}
+
+.project-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  list-style: none;
+}
+
+.project-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  min-height: 18rem;
+  padding: 1.35rem;
+  background: var(--project-color);
+  color: var(--project-ink);
+}
+
+.project-row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.project-number {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.project-number b {
+  white-space: nowrap;
+}
+
+.project-copy h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 4.2rem);
+  line-height: 0.9;
+  letter-spacing: -0.075em;
+  overflow-wrap: anywhere;
+}
+
+.project-copy p {
+  max-width: 32rem;
+  margin: 1rem 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.project-footer {
+  grid-column: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.project-stats,
+.project-links {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.link-arrow {
+  color: currentColor;
+}
+
+.project-stat {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.05rem 0.35rem;
+  min-width: 4.5rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid currentColor;
+}
+
+.project-stat .app-icon {
+  grid-row: 1 / 3;
+  font-size: 1rem;
+}
+
+.project-stat strong {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.project-stat small {
+  font-size: 0.45rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.project-links {
+  align-items: flex-end;
+  gap: 1.2rem;
+}
+
+.project-links a {
+  display: inline-flex;
+  align-items: flex-end;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2rem;
+  text-transform: uppercase;
+}
+
+.project-links a:focus-visible {
+  outline: 3px solid #11100f;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #fff9ee;
+}
+
+.grave {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 1.4rem;
+  display: grid;
+  width: 3rem;
+  height: 3.7rem;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-bottom-width: 0.6rem;
+  border-radius: 1.5rem 1.5rem 0.2rem 0.2rem;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.55rem;
+  transform: translateY(-68%);
+}
+
+.grave::after {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.7rem;
+  left: -0.35rem;
+  height: 0.4rem;
+  content: '';
+  background: var(--ink);
+}
+
+.grave-grass {
+  position: absolute;
+  z-index: 2;
+  top: 0.2rem;
+  right: 4.8rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.13rem;
+  height: 1.15rem;
+  color: var(--project-ink);
+  pointer-events: none;
+}
+
+.grave-grass i {
+  width: 0.12rem;
+  height: 0.6rem;
+  border-radius: 100% 100% 0 0;
+  background: currentColor;
+  transform-origin: bottom center;
+}
+
+.grave-grass i:nth-child(1) { height: 0.55rem; transform: rotate(-36deg); }
+.grave-grass i:nth-child(2) { height: 0.9rem; transform: rotate(-23deg); }
+.grave-grass i:nth-child(3) { height: 0.68rem; transform: rotate(-10deg); }
+.grave-grass i:nth-child(4) { height: 1.05rem; }
+.grave-grass i:nth-child(5) { height: 0.72rem; transform: rotate(11deg); }
+.grave-grass i:nth-child(6) { height: 0.92rem; transform: rotate(24deg); }
+.grave-grass i:nth-child(7) { height: 0.58rem; transform: rotate(38deg); }
+
+.project-row.abandoned .project-copy {
+  padding-right: 5.5rem;
+}
+
+@media (max-width: 760px) {
+  .work-intro {
+    position: relative;
+    right: auto;
+    width: min(30rem, 90%);
+    margin-top: 3rem;
+  }
+
+  .project-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .project-row.abandoned .project-copy {
+    padding-top: 2.5rem;
+    padding-right: 0;
+  }
+
+  .project-row:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 460px) {
+  .work-heading h1 {
+    font-size: 16vw;
+  }
+
+  .project-row {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    min-height: 16rem;
+  }
 }
 </style>
