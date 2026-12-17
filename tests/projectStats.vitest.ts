@@ -1,11 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { defineComponent } from 'vue'
-import { useProjectStats, type ProjectStats } from '../src/composables/useProjectStats'
+import { parseMetric, rankProjects, useProjectStats, type ProjectStats } from '../src/composables/useProjectStats'
 
 const harness = (repo: string) => defineComponent({
   setup() {
-    return { stats: useProjectStats([{ repo, downloads: true }]) }
+    return { stats: useProjectStats([{ repo }]) }
   },
   template: '<div />',
 })
@@ -58,7 +58,56 @@ describe('project statistics', () => {
 
     const stats = wrapper.vm.stats as Record<string, ProjectStats>
     expect(stats[repo].stars.status).toBe('error')
-    expect(stats[repo].downloads?.status).toBe('error')
+    expect(stats[repo].downloads.status).toBe('error')
     wrapper.unmount()
+  })
+})
+
+describe('Shields responses', () => {
+  test('accepts compact counts and zero GitHub release downloads', () => {
+    expect(parseMetric('stars', '0')).toBe('0')
+    expect(parseMetric('stars', '16k')).toBe('16k')
+    expect(parseMetric('downloads', '1.2M')).toBe('1.2M')
+    expect(parseMetric('downloads', 'no releases found')).toBe('0')
+  })
+
+  test('rejects failures returned as successful badge responses', () => {
+    expect(() => parseMetric('stars', 'no releases found')).toThrow()
+    for (const message of [undefined, '', 'repo not found', 'inaccessible', '42 errors']) {
+      expect(() => parseMetric('downloads', message)).toThrow()
+    }
+  })
+})
+
+describe('project rankings', () => {
+  const ready = (value: string) => ({ status: 'ready', value } as const)
+  const projects = [{ repo: 'a' }, { repo: 'b' }, { repo: 'c' }, { repo: 'd' }, { repo: 'e' }]
+  const stats: Record<string, ProjectStats> = {
+    a: { stars: ready('905'), downloads: ready('1.2M') },
+    b: { stars: ready('2K'), downloads: ready('999k') },
+    c: { stars: ready('2k'), downloads: ready('1.2m') },
+    d: { stars: ready('9'), downloads: ready('1B') },
+    e: { stars: ready('0'), downloads: ready('0') },
+  }
+
+  test('sorts by stars and breaks ties by downloads without changing the catalog', () => {
+    const ranked = rankProjects(projects, stats, 'stars')
+    expect(ranked?.map(p => p.repo)).toEqual(['c', 'b', 'a', 'd', 'e'])
+    expect(projects[0].repo).toBe('a')
+  })
+
+  test('takes the top three by downloads across the full list and breaks ties by stars', () => {
+    const ranked = rankProjects(projects, stats, 'downloads')
+    expect(ranked?.slice(0, 3).map(p => p.repo)).toEqual(['d', 'c', 'a'])
+  })
+
+  test('waits for pending counts, then puts unavailable counts after zero and closed source last', () => {
+    const all = [{ repo: undefined }, ...projects]
+    const partial: Record<string, ProjectStats> = {
+      ...stats, d: { ...stats.d, downloads: { status: 'loading', value: '' } },
+    }
+    expect(rankProjects(all, partial, 'downloads')).toBeNull()
+    partial.d.downloads = { status: 'error', value: 'N/A' }
+    expect(rankProjects(all, partial, 'downloads')?.slice(-3).map(p => p.repo)).toEqual(['e', 'd', undefined])
   })
 })

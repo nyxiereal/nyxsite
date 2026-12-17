@@ -1,10 +1,5 @@
 import { onMounted, onScopeDispose, ref } from 'vue'
 
-interface ProjectWithStats {
-  repo?: string
-  downloads?: boolean
-}
-
 export interface ProjectMetric {
   status: 'loading' | 'ready' | 'error'
   value: string
@@ -12,98 +7,92 @@ export interface ProjectMetric {
 
 export interface ProjectStats {
   stars: ProjectMetric
-  downloads: ProjectMetric | null
+  downloads: ProjectMetric
 }
 
-export function projectMetricLabel(metric: ProjectMetric | null | undefined, name: string) {
-  if (!metric || metric.status === 'loading') return `${name} loading`
+type Metric = keyof ProjectStats
+
+const scales: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9 }
+
+function count(metric: ProjectMetric) {
+  if (metric.status !== 'ready') return -1
+  const suffix = metric.value.slice(-1).toLowerCase()
+  return parseFloat(metric.value) * (scales[suffix] ?? 1)
+}
+
+export function rankProjects<T extends { repo?: string }>(
+  projects: readonly T[], stats: Record<string, ProjectStats>, primary: Metric,
+) {
+  // Wait for the whole ranking so links don't move with each response.
+  if (Object.values(stats).some(s => s.stars.status === 'loading' || s.downloads.status === 'loading')) {
+    return null
+  }
+  const secondary = primary === 'stars' ? 'downloads' : 'stars'
+  return [...projects].sort((a, b) => {
+    if (!a.repo || !b.repo) return Number(!!b.repo) - Number(!!a.repo)
+    const left = stats[a.repo]
+    const right = stats[b.repo]
+    return count(right[primary]) - count(left[primary]) || count(right[secondary]) - count(left[secondary])
+  })
+}
+
+export function projectMetricLabel(metric: ProjectMetric, name: string) {
+  if (metric.status === 'loading') return `${name} loading`
   if (metric.status === 'error') return `${name} unavailable`
-  return `${metric.value} ${name.toLowerCase()}`
+  return `${metric.value} ${name}`
 }
 
-interface ShieldsResponse {
-  message: string
-}
-
-const metricCache = new Map<string, string>()
-
-const loadingMetric = (): ProjectMetric => ({ status: 'loading', value: '--' })
-
-const fetchMetric = async (url: string, signal: AbortSignal) => {
-  const cached = metricCache.get(url)
-  if (cached) return cached
-
-  const response = await fetch(url, { signal })
-  if (!response.ok) throw new Error(`Metric request failed with ${response.status}`)
-
-  const { message } = await response.json() as ShieldsResponse
-  if (typeof message !== 'string' || !message.trim()) throw new Error('Metric response was invalid')
-
-  metricCache.set(url, message)
+export function parseMetric(kind: Metric, message: unknown): string {
+  // Shields returns a successful response with this message for repositories without releases.
+  if (kind === 'downloads' && message === 'no releases found') return '0'
+  if (typeof message !== 'string' || !/^\d+(?:\.\d+)?[kmb]?$/i.test(message)) {
+    throw new Error('Invalid project count')
+  }
   return message
 }
 
-export const useProjectStats = (projects: readonly ProjectWithStats[]) => {
-  const stats = ref<Record<string, ProjectStats>>(
-    Object.fromEntries(
-      projects.flatMap((project) => project.repo
-        ? [[project.repo, {
-            stars: loadingMetric(),
-            downloads: project.downloads ? loadingMetric() : null,
-          }]]
-        : []),
-    ),
-  )
+const metricCache = new Map<string, string>()
+const loadingMetric = (): ProjectMetric => ({ status: 'loading', value: '' })
+
+export function useProjectStats(projects: readonly { repo?: string }[]) {
+  const stats = ref<Record<string, ProjectStats>>({})
+  for (const { repo } of projects) {
+    if (repo) stats.value[repo] = { stars: loadingMetric(), downloads: loadingMetric() }
+  }
 
   const controller = new AbortController()
-  let timeout: ReturnType<typeof setTimeout> | null = null
+  let timeout: ReturnType<typeof setTimeout> | undefined
   let disposed = false
 
-  const loadMetric = async (repo: string, kind: 'stars' | 'downloads', url: string) => {
+  async function loadMetric(repo: string, kind: Metric) {
+    const url = `https://img.shields.io/github/${kind}/${repo}${kind === 'downloads' ? '/total' : ''}.json`
     try {
-      const value = await fetchMetric(url, controller.signal)
-      const project = stats.value[repo]
-      if (project) project[kind] = { status: 'ready', value }
+      let value = metricCache.get(url)
+      if (value === undefined) {
+        const response = await fetch(url, { signal: controller.signal })
+        if (!response.ok) throw new Error(`Metric request failed with ${response.status}`)
+        value = parseMetric(kind, (await response.json()).message)
+        metricCache.set(url, value)
+      }
+      if (!disposed) stats.value[repo][kind] = { status: 'ready', value }
     } catch {
-      if (disposed) return
-      const project = stats.value[repo]
-      if (project) project[kind] = { status: 'error', value: 'N/A' }
+      if (!disposed) stats.value[repo][kind] = { status: 'error', value: 'N/A' }
     }
   }
 
   onMounted(async () => {
     timeout = setTimeout(() => controller.abort(), 8000)
-
-    await Promise.all(projects.flatMap((project) => {
-      if (!project.repo) return []
-
-      const requests = [
-        loadMetric(
-          project.repo,
-          'stars',
-          `https://img.shields.io/github/stars/${project.repo}.json`,
-        ),
-      ]
-
-      if (project.downloads) {
-        requests.push(loadMetric(
-          project.repo,
-          'downloads',
-          `https://img.shields.io/github/downloads/${project.repo}/total.json`,
-        ))
-      }
-
-      return requests
-    }))
-
-    if (timeout) clearTimeout(timeout)
-    timeout = null
+    await Promise.all(Object.keys(stats.value).flatMap(repo => [
+      loadMetric(repo, 'stars'),
+      loadMetric(repo, 'downloads'),
+    ]))
+    clearTimeout(timeout)
   })
 
   onScopeDispose(() => {
     disposed = true
+    clearTimeout(timeout)
     controller.abort()
-    if (timeout) clearTimeout(timeout)
   })
 
   return stats

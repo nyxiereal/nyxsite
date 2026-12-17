@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 import App from './App.vue'
+import About from './pages/About.vue'
 import Friends from './pages/Friends.vue'
 import Home from './pages/Home.vue'
 import NotFound from './pages/NotFound.vue'
@@ -16,22 +17,30 @@ const router = createRouter({
       meta: { title: 'Nyx (real)', description: "Hey, I'm Nyx. I develop stuff that some people use." },
     },
     {
+      name: 'about',
+      path: '/about',
+      components: { default: Home, dialog: About },
+      meta: { heading: 'About me', title: 'About / Nyx', description: 'About Nyx and where to find me.' },
+    },
+    {
+      name: 'projects',
       path: '/projects',
-      component: Projects,
-      meta: { title: 'Work / Nyx', description: 'Software projects made and maintained by Nyx.' },
+      components: { default: Home, dialog: Projects },
+      meta: { heading: 'Projects', title: 'Work / Nyx', description: 'Software projects made and maintained by Nyx.' },
     },
     {
       path: '/friends',
-      component: Friends,
-      meta: { title: 'Friends / Nyx', description: 'People Nyx recommends checking out.' },
+      components: { default: Home, dialog: Friends },
+      meta: { heading: 'Friends', title: 'Friends / Nyx', description: 'People Nyx recommends checking out.' },
     },
     {
       path: '/:pathMatch(.*)*',
-      component: NotFound,
-      meta: { title: 'Not found / Nyx', description: 'This page does not exist.' },
+      components: { default: Home, dialog: NotFound },
+      meta: { heading: '404', title: 'Not found / Nyx', description: 'This page does not exist.' },
     },
   ],
   scrollBehavior: (to, _from, savedPosition) => {
+    if (to.meta.heading) return false
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash }
     return { top: 0 }

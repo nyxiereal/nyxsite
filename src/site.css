@@ -1,0 +1,224 @@
+@font-face { font-family: Archivo; src: url(/fonts/archivo.woff2); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Plex; src: url(/fonts/ibm-plex-mono.woff2); font-display: swap }
+@font-face { font-family: Caveat; src: url(/fonts/caveat.woff2); font-weight: 700; font-display: swap }
+@font-face { font-family: Anton; src: url(/fonts/anton.woff2); font-display: swap }
+@font-face { font-family: Marker; src: url(/fonts/permanent-marker.woff2); font-display: swap }
+@font-face { font-family: Type; src: url(/fonts/special-elite.woff2); font-display: swap }
+
+:root {
+  --bg: #181715;
+  --ink: #f5ebd1;
+  --red: #ff5835;
+  --link: #ff724e;
+  --tear: url(/art/carbon.webp);
+  --tear-bottom: url(/art/carbon-bottom.webp);
+  --torn: polygon(0 6%,4% 2%,8% 7%,18% 0,26% 5%,39% 2%,43% 5%,61% 0,70% 3%,78% 1%,93% 5%,100% 1%,99% 94%,91% 100%,81% 94%,69% 97%,62% 92%,51% 99%,30% 95%,23% 99%,11% 96%,0 100%);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+:root[data-theme="light"] {
+  --bg: #f5ebd1;
+  --ink: #181715;
+  --red: #bf3419;
+  --link: #ac2912;
+  --tear: url(/art/deckle.webp);
+  --tear-bottom: url(/art/deckle-bottom.webp);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+body { font: 500 16px/1.35 Archivo, sans-serif; color: var(--ink); background: var(--bg) }
+button, a { color: inherit; background: none; font: inherit; text-decoration: none; cursor: pointer; border: 0; padding: 0 }
+button, .credits nav a, .more-work, .scrap { min-height: 36px }
+button:hover, a:hover { text-decoration: underline; text-underline-offset: .2em }
+:focus-visible { outline: 3px dashed currentColor; outline-offset: 4px }
+.strip:focus-visible, .scrap:focus-visible { outline-offset: -5px }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.skip-link { position: fixed; top: -10rem; left: 1rem; z-index: 25; background: var(--ink); color: var(--bg); padding: .5em }
+.skip-link:focus { top: 1rem }
+nav, .socials, dialog header { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 50px) }
+
+main {
+  display: grid;
+  grid-template-columns: 54% 46%;
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+  overflow: clip;
+  font: 700 clamp(24px, 2.4vw, 48px)/1.1 Caveat, cursive;
+}
+main::before, main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: url(/art/dust.webp) 0 0/580px;
+  opacity: .72;
+}
+main::after {
+  background: url(/art/dust.webp) 0 0/500px, url(/art/grain.png);
+  background-blend-mode: screen;
+  mix-blend-mode: multiply;
+  opacity: .155;
+}
+
+.impression { position: relative; isolation: isolate; overflow: hidden; background: #fa4825 }
+.impression::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0 -1px 0 auto;
+  width: 23%;
+  background: var(--tear) center/100% 100% no-repeat;
+}
+h1 {
+  position: absolute;
+  left: 6%;
+  top: 4%;
+  font: 400 23.6vw/1 Anton, sans-serif;
+  transform: rotate(-4deg) scaleX(1.16);
+  transform-origin: left center;
+  letter-spacing: -.03em;
+}
+.screenprint { position: absolute; width: 125%; top: 14vw; left: -19%; transform: rotate(13deg) }
+.scrap {
+  position: absolute;
+  z-index: 1;
+  bottom: 8%;
+  left: 9%;
+  font: 400 .88em Type, monospace;
+  clip-path: var(--torn);
+  background: var(--ink);
+  color: var(--bg);
+  transform: rotate(5deg);
+  padding: .3em .72em .16em;
+  display: grid;
+  align-items: center;
+}
+
+.credits { display: flex; flex-direction: column; padding: 2vw 6.4vw 1.8vw 1.4vw; gap: clamp(16px, 1.8vw, 40px) }
+.credits nav { justify-content: flex-end; margin-bottom: auto }
+.credits nav a, .more-work { display: flex; align-items: center }
+.credits .socials { margin-top: auto; padding-top: 1vw; border-top: 1px dashed; font: 700 clamp(21px, 2vw, 40px)/1.2 Caveat, cursive }
+.greeting p:first-child { font: 700 5.3vw/1 Caveat, cursive; transform: rotate(-4deg); width: fit-content; margin-bottom: .3em }
+.greeting em { color: var(--red); font: 400 1.07em Marker, sans-serif }
+.more-work { align-self: flex-end; color: var(--link); text-decoration: underline; text-underline-offset: .15em; transform: rotate(-3deg) }
+
+.paste-list { display: grid; counter-reset: row; margin-top: .5em; gap: .5em }
+.strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 1.56em;
+  padding: .19em .32em;
+  gap: .36em;
+  clip-path: var(--torn);
+  transform: rotate(-2deg);
+  background: var(--ink);
+  color: var(--bg);
+  font: 400 3.65vw/1.05 Anton, sans-serif;
+  text-transform: uppercase;
+}
+.strip:nth-child(2) { transform: rotate(1deg); margin-left: .6em }
+.strip::before { counter-increment: row; content: '0' counter(row); font: 400 .48em Marker; color: #c5371c }
+[data-theme="light"] .strip::before { color: #ff724e }
+.placeholder { margin-right: auto; width: 55%; height: .85em; background: currentColor; opacity: .2 }
+.project-name { overflow-wrap: anywhere }
+.counts {
+  display: flex;
+  align-items: baseline;
+  gap: .3em 1em;
+  font: 400 clamp(13px, 1.05vw, 19px)/1.1 Type, monospace;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+.counts > span { white-space: nowrap }
+.counts b { font: 400 1.24em/1 Anton, sans-serif; margin-right: .12em }
+.counts b:empty { display: inline-block; width: 1.4em; height: .85em; background: currentColor; opacity: .2 }
+.strip .counts { flex-direction: column; align-items: end; margin-left: auto }
+dialog .counts { margin-top: .5em; flex-wrap: wrap }
+
+body:has(dialog[open]) { overflow: hidden }
+dialog {
+  width: min(660px, 94vw);
+  max-height: 86svh;
+  background: #f9edcf;
+  color: #161513;
+  padding: 0 clamp(20px, 4vw, 48px) 32px;
+  border: 0;
+  border-top: 6px solid var(--red);
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: rgb(10 12 13 / 70%) }
+dialog header { position: sticky; top: 0; z-index: 1; justify-content: space-between; min-height: 90px; background: inherit; border-bottom: 2px solid }
+dialog h2 { font: 400 clamp(25px, 4vw, 43px) Marker; letter-spacing: -.04em; transform: rotate(-2deg); overflow-wrap: anywhere }
+dialog button, dialog a { font-weight: 700; text-decoration: underline; text-underline-offset: .2em }
+dialog header button { flex-shrink: 0; font: 700 22px Caveat }
+dialog article { padding: 24px 0 10px }
+dialog article + article { margin-top: 12px; border-top: 1px dashed }
+.project-heading { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: baseline; justify-content: space-between }
+dialog h3 { font: 400 28px Anton, sans-serif; letter-spacing: -.04em }
+dialog p { line-height: 1.5; margin: 10px 0 }
+dialog small, .theme { font: 13px Plex, monospace }
+dialog nav, dialog .socials { min-height: 38px; flex-wrap: wrap }
+.profile img { width: 120px; display: block; margin-bottom: 18px; transform: rotate(-4deg); border: 6px solid #161513; filter: grayscale(1) contrast(1.3) }
+
+@media (min-aspect-ratio: 5/3) {
+  .credits { padding-block: 1.3vw; gap: 1.45vw }
+}
+@media (max-aspect-ratio: 7/5) {
+  .screenprint { width: 152%; left: -39% }
+}
+@media (min-width: 1031px) and (aspect-ratio > 1/1) {
+  .project-name.long { font-size: .84em; letter-spacing: -.015em }
+}
+@media (min-width: 761px) and (max-width: 1010px) {
+  main { font-size: 2.65vw }
+  .credits .socials { font-size: 2.45vw }
+}
+@media (max-width: 1030px), (max-aspect-ratio: 1/1) {
+  .strip { display: grid; grid-template-columns: 1.1em 1fr; gap: .12em .26em; padding: .23em .4em .27em }
+  .strip .counts { grid-column: 2; flex-direction: row; margin-left: 0; align-items: baseline; min-height: 1.25em; flex-wrap: wrap }
+  .strip .placeholder { grid-row: span 2; min-height: 1.8em; align-self: center }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  main { display: flex; flex-direction: column; font-size: clamp(22px, 6.1vw, 36px) }
+  .credits { flex: 1; padding: 0 7vw 4vw; gap: clamp(9px, 2.7vw, 17px) }
+  .credits nav { font-size: .92em; gap: 5vw; margin-top: -3vw; z-index: 1 }
+  .credits .socials { padding-top: .5em; font-size: clamp(19px, 5.3vw, 31px); gap: 4.5vw; flex-wrap: wrap }
+  .impression { height: min(91vw, 42svh); min-height: 215px }
+  .impression::after { inset: auto 0 -1px; width: 100%; height: 14vw; background-image: var(--tear-bottom) }
+  h1 { left: 9%; font-size: min(44vw, 22svh); transform: rotate(-4deg) scaleX(1.13) }
+  .screenprint { width: min(107vw, 57svh); top: auto; bottom: max(-35vw, -18.5svh); left: auto; right: -2%; transform: rotate(14deg) }
+  .scrap { bottom: 16%; left: 4%; font-size: .65em }
+  .greeting p:first-child { font-size: min(11vw, 66px); margin-bottom: .14em }
+  .paste-list { gap: .32em; margin-top: 0 }
+  .strip { font-size: min(7vw, 39px); min-height: 40px }
+}
+@media (max-width: 760px) {
+  main { line-height: 1.15 }
+  main::before { opacity: .53 }
+  dialog header { min-height: 68px }
+}
+@media (min-width: 550px) and (max-aspect-ratio: 1/1) {
+  main { font-size: 4vw }
+  .credits { padding-bottom: 2vw }
+  .credits .socials { font-size: 3.6vw }
+  .impression::after { height: 9vw }
+  .screenprint { width: 76vw; bottom: -27vw; right: -4% }
+  .greeting p:first-child { font-size: 7vw }
+}
+@media (min-width: 550px) and (max-width: 1030px) {
+  .paste-list { gap: .55em }
+}
+@media (max-width: 370px) {
+  .impression { height: min(85vw, 38svh) }
+  .credits { gap: 7px; padding-bottom: 6px }
+  .credits nav { font-size: .84em }
+  .greeting p { font-size: .93em }
+  .greeting p:first-child { font-size: 9.5vw }
+}

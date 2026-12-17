@@ -9,6 +9,12 @@ interface RouteShell {
 
 const routeShells: RouteShell[] = [
   {
+    file: 'about.html',
+    path: '/about',
+    title: 'About / Nyx',
+    description: 'About Nyx and where to find me.',
+  },
+  {
     file: 'projects.html',
     path: '/projects',
     title: 'Work / Nyx',

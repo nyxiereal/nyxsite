@@ -29,7 +29,7 @@ export function useTheme() {
     document.documentElement.dataset.theme = theme
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
       'content',
-      isLight ? '#f0eadc' : '#11100f',
+      isLight ? '#f5ebd1' : '#181715',
     )
   }, { immediate: true })
 
